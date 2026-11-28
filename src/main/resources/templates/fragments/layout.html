@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:fragment="html_head(pageTitle)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle != null ? pageTitle + ' | FashionHub' : 'FashionHub - Modern E-Commerce'}">FashionHub</title>
+    <title th:text="${pageTitle != null ? pageTitle + ' | FashionHub' : 'FashionHub - Favorite Online Shopping'}">FashionHub</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563eb'><path d='M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z'/></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%237c3aed'><path d='M19 6h-2c0-2.76-2.24-5-5-5S7 3.24 7 6H5c-1.1 0-1.99.9-1.99 2L3 20c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.66 0 3 1.34 3 3H9c0-1.66 1.34-3 3-3zm7 17H5V8h14v12z'/></svg>">
 </head>
 <body>
 
@@ -15,7 +15,7 @@
         <!-- Brand Logo -->
         <a th:href="@{/}" class="brand-logo">
             <div class="brand-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M19 6h-2c0-2.76-2.24-5-5-5S7 3.24 7 6H5c-1.1 0-1.99.9-1.99 2L3 20c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.66 0 3 1.34 3 3H9c0-1.66 1.34-3 3-3zm7 17H5V8h14v12z"/>
                 </svg>
             </div>
@@ -27,7 +27,7 @@
         <div class="header-search">
             <form th:action="@{/}" method="get" class="search-form">
                 <input type="text" name="search" class="search-input" 
-                       placeholder="Search clothing, footwear, accessories, electronics..." 
+                       placeholder="Try Saree, Kurti, Shoes, T-Shirt, Headphones..." 
                        th:value="${searchQuery != null ? searchQuery : ''}">
                 <button type="submit" class="search-btn" title="Search catalog">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -38,18 +38,126 @@
             </form>
         </div>
 
-        <!-- Navigation Actions -->
+        <!-- Right Nav Actions -->
         <nav class="nav-actions">
-            <a th:href="@{/}" class="nav-link">Store</a>
-            <a th:href="@{/cart}" class="cart-button">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
+            <!-- Notifications Bell with Dropdown -->
+            <div class="dropdown-wrapper" sec:authorize="isAuthenticated()">
+                <a th:href="@{/notifications}" class="nav-icon-link" title="Notifications">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span>Alerts</span>
+                    <span class="badge-count" th:if="${unreadNotificationsCount != null and unreadNotificationsCount > 0}" th:text="${unreadNotificationsCount}">0</span>
+                </a>
+                <div class="dropdown-menu" style="width: 320px;">
+                    <div class="dropdown-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <h5 style="margin: 0;">Notifications</h5>
+                        <form th:action="@{/notifications/read-all}" method="post" style="margin: 0;">
+                            <button type="submit" style="background:none;border:none;color:var(--primary);font-size:0.75rem;cursor:pointer;font-weight:700;">Mark all read</button>
+                        </form>
+                    </div>
+                    <div th:if="${recentNotifications != null and !recentNotifications.isEmpty()}">
+                        <a th:each="n : ${recentNotifications}" th:href="${n.linkUrl != null ? n.linkUrl : '/notifications'}" class="dropdown-item" style="flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--border-subtle);" th:styleappend="${!n.isRead()} ? 'background-color: var(--primary-light);' : ''">
+                            <span style="font-weight: 700; font-size: 0.85rem; color: var(--secondary);" th:text="${n.title}">Notification Title</span>
+                            <span style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.3;" th:text="${n.message}">Short message</span>
+                        </a>
+                    </div>
+                    <div th:if="${recentNotifications == null or recentNotifications.isEmpty()}" style="padding: 1.5rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                        No new notifications
+                    </div>
+                    <div class="dropdown-divider"></div>
+                    <a th:href="@{/notifications}" class="dropdown-item" style="justify-content: center; font-weight: 700; color: var(--primary);">View All Notifications &rarr;</a>
+                </div>
+            </div>
+
+            <!-- Wishlist Heart -->
+            <a th:href="@{/wishlist}" class="nav-icon-link" title="Wishlist">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                <span>Wishlist</span>
+                <span class="badge-count wishlist-badge" th:style="${wishlistCount != null and wishlistCount > 0} ? 'display:flex;' : 'display:none;'" th:text="${wishlistCount != null ? wishlistCount : 0}">0</span>
+            </a>
+
+            <!-- Cart Shopping Bag -->
+            <a th:href="@{/cart}" class="nav-icon-link" title="Shopping Cart">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <path d="M16 10a4 4 0 0 1-8 0"></path>
                 </svg>
                 <span>Cart</span>
-                <span class="cart-count" th:text="${cartItemCount != null ? cartItemCount : 0}">0</span>
+                <span class="badge-count cart-badge" th:style="${cartItemCount != null and cartItemCount > 0} ? 'display:flex;' : 'display:none;'" th:text="${cartItemCount != null ? cartItemCount : 0}">0</span>
             </a>
+
+            <!-- User Profile Dropdown -->
+            <div class="dropdown-wrapper">
+                <!-- Logged In User Profile -->
+                <div sec:authorize="isAuthenticated()">
+                    <a href="javascript:void(0)" class="nav-icon-link">
+                        <div style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #ec4899); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
+                            <span th:text="${currentUser != null and currentUser.fullName != null ? #strings.substring(currentUser.fullName, 0, 1) : 'U'}">U</span>
+                        </div>
+                        <span th:text="${currentUser != null ? #strings.abbreviate(currentUser.fullName, 9) : 'Profile'}">Profile</span>
+                    </a>
+                    <div class="dropdown-menu">
+                        <div class="dropdown-header">
+                            <h5 th:text="${currentUser != null ? currentUser.fullName : 'Customer'}">User Name</h5>
+                            <span style="font-size: 0.78rem; color: var(--text-muted);" th:text="${currentUser != null ? currentUser.email : ''}">user@email.com</span>
+                        </div>
+                        <a th:href="@{/account}" class="dropdown-item">👤 My Profile</a>
+                        <a th:href="@{/orders}" class="dropdown-item">📦 My Orders</a>
+                        <a th:href="@{/account/addresses}" class="dropdown-item">📍 Saved Addresses</a>
+                        <a th:href="@{/wishlist}" class="dropdown-item">❤️ My Wishlist</a>
+                        <a th:href="@{/notifications}" class="dropdown-item">🔔 Notifications</a>
+                        
+                        <!-- Admin Portal Shortcut -->
+                        <div th:if="${isAdmin}" class="dropdown-divider"></div>
+                        <a th:if="${isAdmin}" th:href="@{/admin}" class="dropdown-item" style="color: var(--primary); font-weight: 700;">⚡ Admin Portal</a>
+                        
+                        <div class="dropdown-divider"></div>
+                        <form th:action="@{/logout}" method="post" style="margin: 0;">
+                            <button type="submit" class="dropdown-item" style="width: 100%; border: none; background: none; cursor: pointer; color: var(--danger);">
+                                🚪 Sign Out
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Guest Login / Register -->
+                <div sec:authorize="!isAuthenticated()">
+                    <a href="javascript:void(0)" class="nav-icon-link">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <span>Profile</span>
+                    </a>
+                    <div class="dropdown-menu" style="width: 220px; padding: 1rem;">
+                        <h5 style="font-size: 0.95rem; margin-bottom: 0.35rem; color: var(--secondary);">Welcome</h5>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">To access your account &amp; track orders</p>
+                        <a th:href="@{/login}" class="btn-primary" style="width: 100%; padding: 0.55rem; font-size: 0.85rem; margin-bottom: 0.5rem; text-align: center;">Sign In</a>
+                        <a th:href="@{/register}" class="btn-secondary" style="width: 100%; padding: 0.55rem; font-size: 0.85rem; color: var(--secondary); border-color: var(--border-color); text-align: center;">New to FashionHub? Sign Up</a>
+                    </div>
+                </div>
+            </div>
         </nav>
     </div>
+
+    <!-- Category Sub-Nav Bar (Meesho style) -->
+    <nav class="category-subnav">
+        <div class="container">
+            <ul class="category-subnav-list">
+                <li class="category-subnav-item">
+                    <a th:href="@{/}" th:classappend="${selectedCategory == 'all' or selectedCategory == null} ? 'active' : ''">All Products</a>
+                </li>
+                <li th:each="cat : ${headerCategories}" class="category-subnav-item">
+                    <a th:href="@{/(category=${cat})}" th:classappend="${selectedCategory == cat} ? 'active' : ''" th:text="${cat}">Category</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
 </header>
 
 <!-- Footer Fragment -->
@@ -58,19 +166,20 @@
         <div class="footer-grid">
             <div class="footer-brand">
                 <h3>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M19 6h-2c0-2.76-2.24-5-5-5S7 3.24 7 6H5c-1.1 0-1.99.9-1.99 2L3 20c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.66 0 3 1.34 3 3H9c0-1.66 1.34-3 3-3zm7 17H5V8h14v12z"/>
                     </svg>
                     FashionHub
                 </h3>
                 <p>
-                    Your premier destination for trending clothing, modern footwear, stylish accessories, and smart everyday essentials. Curated for premium quality, comfort, and authentic style.
+                    India's favorite online destination for trending clothing, modern footwear, stylish accessories, and smart lifestyle essentials with complimentary delivery and easy returns.
                 </p>
                 <div class="brand-badge-list">
-                    <span class="brand-pill">Authentic Quality</span>
-                    <span class="brand-pill">Express Delivery</span>
-                    <span class="brand-pill">Easy Returns</span>
-                    <span class="brand-pill">Secure Payments</span>
+                    <span class="brand-pill">100% Authentic Quality</span>
+                    <span class="brand-pill">Free Delivery Over $50</span>
+                    <span class="brand-pill">7-Day Easy Returns</span>
+                    <span class="brand-pill">Cash on Delivery</span>
+                    <span class="brand-pill">Razorpay Verified</span>
                 </div>
             </div>
 
@@ -88,10 +197,11 @@
             <div class="footer-col">
                 <h4>Customer Care</h4>
                 <ul class="footer-links">
+                    <li><a th:href="@{/orders}">Track My Order</a></li>
                     <li><a th:href="@{/cart}">Shopping Cart</a></li>
-                    <li><a href="#features">Free Shipping Over $50</a></li>
-                    <li><a href="#features">30-Day Returns</a></li>
-                    <li><a href="#features">Order Tracking</a></li>
+                    <li><a th:href="@{/wishlist}">My Wishlist</a></li>
+                    <li><a th:href="@{/account/addresses}">Shipping Policy</a></li>
+                    <li><a th:href="@{/notifications}">Notifications</a></li>
                 </ul>
             </div>
 
@@ -102,13 +212,14 @@
                     <li><a href="#careers">Careers</a></li>
                     <li><a href="#sustainability">Sustainability</a></li>
                     <li><a href="#privacy">Privacy Policy</a></li>
+                    <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/admin}" style="color: var(--accent); font-weight: 700;">Admin Dashboard</a></li>
                 </ul>
             </div>
         </div>
 
         <div class="footer-bottom">
-            <div>&copy; 2026 FashionHub. All rights reserved.</div>
-            <div>Curated for modern lifestyles &amp; everyday comfort</div>
+            <div>&copy; 2026 FashionHub Inc. All rights reserved. Designed with ❤️ for Indian fashion shoppers.</div>
+            <div>Official Store &bull; Secure Encrypted Checkout</div>
         </div>
     </div>
 </footer>

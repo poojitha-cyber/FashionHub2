@@ -1,7 +1,7 @@
 /**
- * Modern FashionHub E-Commerce Client Scripts
+ * Modern FashionHub E-Commerce Client Scripts (Meesho-Inspired)
  * Vanilla JavaScript for live search, category filtering, quantity steppers,
- * asynchronous cart interactions, and non-intrusive toast notifications.
+ * asynchronous cart interactions, wishlist toggles, show/hide password, and toasts.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -10,6 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initQuantitySteppers();
     initAddToCartButtons();
     initCartQuantityAjax();
+    initWishlistButtons();
+    initPasswordToggles();
     initImageFallbacks();
 });
 
@@ -36,7 +38,6 @@ function showToast(message, type = 'success') {
 
     container.appendChild(toast);
 
-    // Auto remove after 3.5 seconds
     setTimeout(() => {
         toast.classList.add('hide');
         setTimeout(() => toast.remove(), 300);
@@ -44,17 +45,87 @@ function showToast(message, type = 'success') {
 }
 
 /* ==========================================================================
-   Cart Badge Update Animation
+   Badge Update Animations
    ========================================================================== */
 function updateCartBadge(count) {
-    const badges = document.querySelectorAll('.cart-count');
+    const badges = document.querySelectorAll('.cart-badge');
     badges.forEach(badge => {
         badge.textContent = count;
+        badge.style.display = count > 0 ? 'flex' : 'none';
         badge.classList.remove('bump');
-        // Force reflow
         void badge.offsetWidth;
         badge.classList.add('bump');
-        setTimeout(() => badge.classList.remove('bump'), 300);
+    });
+}
+
+function updateWishlistBadge(count) {
+    const badges = document.querySelectorAll('.wishlist-badge');
+    badges.forEach(badge => {
+        badge.textContent = count;
+        badge.style.display = count > 0 ? 'flex' : 'none';
+    });
+}
+
+/* ==========================================================================
+   Show / Hide Password Toggle
+   ========================================================================== */
+function initPasswordToggles() {
+    document.querySelectorAll('.password-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const container = btn.closest('.password-input-group');
+            if (!container) return;
+            const input = container.querySelector('input');
+            if (!input) return;
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.innerHTML = '👁️‍🗨️';
+                btn.title = 'Hide password';
+            } else {
+                input.type = 'password';
+                btn.innerHTML = '👁️';
+                btn.title = 'Show password';
+            }
+        });
+    });
+}
+
+/* ==========================================================================
+   Wishlist Toggle Handling
+   ========================================================================== */
+function initWishlistButtons() {
+    document.querySelectorAll('.btn-wishlist-toggle').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const productId = btn.getAttribute('data-product-id');
+            if (!productId) return;
+
+            try {
+                const response = await fetch(`/wishlist/add/${productId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (response.status === 401) {
+                    window.location.href = '/login?message=wishlist_login';
+                    return;
+                }
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        btn.classList.toggle('active', data.added);
+                        btn.innerHTML = data.added ? '❤️' : '🤍';
+                        updateWishlistBadge(data.wishlistCount);
+                        showToast(data.message, 'success');
+                    }
+                }
+            } catch (err) {
+                console.error('Wishlist action failed:', err);
+            }
+        });
     });
 }
 
@@ -120,7 +191,7 @@ function initLiveSearch() {
 }
 
 /* ==========================================================================
-   Quantity Stepper Controls (- / +)
+   Quantity Steppers (- / +)
    ========================================================================== */
 function initQuantitySteppers() {
     document.querySelectorAll('.qty-control').forEach(control => {
@@ -151,7 +222,7 @@ function initQuantitySteppers() {
 }
 
 /* ==========================================================================
-   Asynchronous Add-To-Cart (AJAX with Form Fallback)
+   Asynchronous Add-To-Cart (AJAX)
    ========================================================================== */
 function initAddToCartButtons() {
     document.querySelectorAll('.ajax-add-to-cart-form').forEach(form => {
@@ -178,9 +249,7 @@ function initAddToCartButtons() {
 
                 const response = await fetch('/api/cart/add', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                    },
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: formData.toString()
                 });
 
@@ -189,11 +258,10 @@ function initAddToCartButtons() {
                     updateCartBadge(data.cartCount);
                     showToast(`Added ${quantity > 1 ? quantity + 'x ' : ''}"${data.productName}" to cart!`, 'success');
                 } else {
-                    // Fallback to normal form submission
                     form.submit();
                 }
             } catch (err) {
-                console.error('AJAX add-to-cart failed, submitting form natively:', err);
+                console.error('AJAX add-to-cart failed, submitting natively:', err);
                 form.submit();
             } finally {
                 if (btn) {
@@ -206,13 +274,12 @@ function initAddToCartButtons() {
 }
 
 /* ==========================================================================
-   Asynchronous Shopping Cart Page Updates (AJAX)
+   Shopping Cart Page Real-time Updates
    ========================================================================== */
 function initCartQuantityAjax() {
     const cartTable = document.querySelector('.cart-table');
     if (!cartTable) return;
 
-    // Handle quantity changes in cart
     document.querySelectorAll('.cart-qty-input').forEach(input => {
         input.addEventListener('change', async () => {
             const productId = input.getAttribute('data-product-id');
@@ -221,7 +288,6 @@ function initCartQuantityAjax() {
         });
     });
 
-    // Handle AJAX remove button clicks
     document.querySelectorAll('.btn-ajax-remove').forEach(btn => {
         btn.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -261,7 +327,6 @@ async function updateCartItemQuantity(productId, quantity) {
                 if (subtotalEl) subtotalEl.textContent = data.itemSubtotal;
             }
 
-            // Update Summary Card
             updateSummaryDisplays(data);
             showToast('Cart updated', 'success');
         } else {
@@ -307,26 +372,27 @@ async function removeCartItem(productId) {
 
 function updateSummaryDisplays(data) {
     const subtotalEl = document.getElementById('summarySubtotal');
+    const discountEl = document.getElementById('summaryDiscount');
     const shippingEl = document.getElementById('summaryShipping');
     const taxEl = document.getElementById('summaryTax');
     const totalEl = document.getElementById('summaryTotal');
 
-    if (subtotalEl) subtotalEl.textContent = data.subtotal;
-    if (shippingEl) shippingEl.textContent = data.shipping;
-    if (taxEl) taxEl.textContent = data.tax;
-    if (totalEl) totalEl.textContent = data.total;
+    if (subtotalEl && data.subtotal) subtotalEl.textContent = data.subtotal;
+    if (discountEl && data.discount) discountEl.textContent = data.discount;
+    if (shippingEl && data.shipping) shippingEl.textContent = data.shipping;
+    if (taxEl && data.tax) taxEl.textContent = data.tax;
+    if (totalEl && data.total) totalEl.textContent = data.total;
 }
 
 /* ==========================================================================
-   Image Fallback Handler (Provides clean SVG placeholder if offline)
+   Image Fallback Handler
    ========================================================================== */
 function initImageFallbacks() {
-    const images = document.querySelectorAll('img.product-img, img.cart-thumb, .detail-gallery img');
+    const images = document.querySelectorAll('img.product-img, img.cart-thumb, .detail-gallery img, .order-item-thumb');
     images.forEach(img => {
         img.addEventListener('error', () => {
-            const alt = encodeURIComponent(img.alt || 'Product');
-            // Clean fallback SVG with modern gradient and product label
-            img.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%231e293b"/><stop offset="100%" stop-color="%23334155"/></linearGradient></defs><rect width="600" height="450" fill="url(%23g)"/><text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" fill="%2394a3b8" font-family="system-ui,sans-serif" font-size="20" font-weight="600">${alt}</text><text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" fill="%2364748b" font-family="system-ui,sans-serif" font-size="14">FashionHub</text></svg>`;
+            const alt = encodeURIComponent(img.alt || 'FashionHub');
+            img.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%237c3aed"/><stop offset="100%" stop-color="%23ec4899"/></linearGradient></defs><rect width="600" height="450" fill="url(%23g)"/><text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" fill="%23ffffff" font-family="system-ui,sans-serif" font-size="22" font-weight="700">${alt}</text><text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" fill="%23e2e8f0" font-family="system-ui,sans-serif" font-size="14">FashionHub Official</text></svg>`;
         });
     });
 }

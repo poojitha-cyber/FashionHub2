@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * ShoppingCart represents a user's active shopping cart session.
- * Manages cart items, quantities, and calculates subtotals, tax, shipping, and total.
+ * Manages cart items, quantities, coupon discounts, and calculates subtotals, tax, shipping, and total.
  */
 public class ShoppingCart implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -17,6 +17,9 @@ public class ShoppingCart implements Serializable {
     private static final double STANDARD_SHIPPING_FEE = 5.99;
 
     private final Map<Long, CartItem> items = new LinkedHashMap<>();
+
+    private String couponCode;
+    private double discount = 0.0;
 
     public ShoppingCart() {
     }
@@ -29,9 +32,18 @@ public class ShoppingCart implements Serializable {
         Long productId = product.getId();
         if (items.containsKey(productId)) {
             CartItem existing = items.get(productId);
-            existing.setQuantity(existing.getQuantity() + quantity);
+            int newQuantity = existing.getQuantity() + quantity;
+            // Cap at available stock if stockQuantity > 0
+            if (product.getStockQuantity() > 0 && newQuantity > product.getStockQuantity()) {
+                newQuantity = product.getStockQuantity();
+            }
+            existing.setQuantity(newQuantity);
         } else {
-            items.put(productId, new CartItem(product, quantity));
+            int initialQuantity = quantity;
+            if (product.getStockQuantity() > 0 && initialQuantity > product.getStockQuantity()) {
+                initialQuantity = product.getStockQuantity();
+            }
+            items.put(productId, new CartItem(product, initialQuantity));
         }
     }
 
@@ -43,7 +55,12 @@ public class ShoppingCart implements Serializable {
         if (quantity <= 0) {
             removeItem(productId);
         } else if (items.containsKey(productId)) {
-            items.get(productId).setQuantity(quantity);
+            CartItem item = items.get(productId);
+            int validQuantity = quantity;
+            if (item.getProduct() != null && item.getProduct().getStockQuantity() > 0) {
+                validQuantity = Math.min(validQuantity, item.getProduct().getStockQuantity());
+            }
+            item.setQuantity(validQuantity);
         }
     }
 
@@ -51,10 +68,36 @@ public class ShoppingCart implements Serializable {
         if (productId != null) {
             items.remove(productId);
         }
+        if (items.isEmpty()) {
+            clearCoupon();
+        }
     }
 
     public void clear() {
         items.clear();
+        clearCoupon();
+    }
+
+    public void applyCoupon(String code, double discountAmount) {
+        this.couponCode = code != null ? code.trim().toUpperCase() : null;
+        this.discount = Math.max(0.0, discountAmount);
+    }
+
+    public void clearCoupon() {
+        this.couponCode = null;
+        this.discount = 0.0;
+    }
+
+    public boolean isCouponApplied() {
+        return couponCode != null && !couponCode.isBlank() && discount > 0;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public double getDiscount() {
+        return Math.min(discount, getSubtotal());
     }
 
     public Collection<CartItem> getItems() {
@@ -77,22 +120,27 @@ public class ShoppingCart implements Serializable {
                 .sum();
     }
 
+    public double getTaxableAmount() {
+        return Math.max(0.0, getSubtotal() - getDiscount());
+    }
+
     public double getShipping() {
         if (items.isEmpty()) {
             return 0.0;
         }
-        return getSubtotal() >= FREE_SHIPPING_THRESHOLD ? 0.0 : STANDARD_SHIPPING_FEE;
+        return getTaxableAmount() >= FREE_SHIPPING_THRESHOLD ? 0.0 : STANDARD_SHIPPING_FEE;
     }
 
     public double getTax() {
-        return getSubtotal() * TAX_RATE;
+        return Math.round(getTaxableAmount() * TAX_RATE * 100.0) / 100.0;
     }
 
     public double getTotal() {
         if (items.isEmpty()) {
             return 0.0;
         }
-        return getSubtotal() + getTax() + getShipping();
+        double total = getTaxableAmount() + getTax() + getShipping();
+        return Math.round(total * 100.0) / 100.0;
     }
 
     public boolean isEmpty() {
@@ -100,17 +148,21 @@ public class ShoppingCart implements Serializable {
     }
 
     public boolean isFreeShippingEligible() {
-        return getSubtotal() >= FREE_SHIPPING_THRESHOLD;
+        return getTaxableAmount() >= FREE_SHIPPING_THRESHOLD;
     }
 
     public double getAmountForFreeShipping() {
-        double subtotal = getSubtotal();
-        return subtotal >= FREE_SHIPPING_THRESHOLD ? 0.0 : (FREE_SHIPPING_THRESHOLD - subtotal);
+        double subtotal = getTaxableAmount();
+        return subtotal >= FREE_SHIPPING_THRESHOLD ? 0.0 : Math.round((FREE_SHIPPING_THRESHOLD - subtotal) * 100.0) / 100.0;
     }
 
     // Formatted presentation getters
     public String getFormattedSubtotal() {
         return String.format("$%.2f", getSubtotal());
+    }
+
+    public String getFormattedDiscount() {
+        return String.format("-$%.2f", getDiscount());
     }
 
     public String getFormattedShipping() {

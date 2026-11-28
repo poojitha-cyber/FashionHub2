@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Admin Dashboard')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<!-- Admin Navigation Sub-bar -->
+<nav style="background: #1e1b4b; color: #fff; padding: 0.75rem 0; box-shadow: var(--shadow-sm);">
+    <div class="container" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span style="background: #7c3aed; color: #fff; padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 800;">ADMIN</span>
+            <strong style="font-size: 1rem;">FashionHub Control Center</strong>
+        </div>
+        <div style="display: flex; gap: 1.25rem; font-size: 0.88rem; font-weight: 600;">
+            <a th:href="@{/admin}" style="color: #c084fc; text-decoration: none;">Dashboard</a>
+            <a th:href="@{/admin/orders}" style="color: #cbd5e1; text-decoration: none;">Orders</a>
+            <a th:href="@{/admin/products}" style="color: #cbd5e1; text-decoration: none;">Products</a>
+            <a th:href="@{/admin/categories}" style="color: #cbd5e1; text-decoration: none;">Categories</a>
+            <a th:href="@{/admin/coupons}" style="color: #cbd5e1; text-decoration: none;">Coupons</a>
+            <a th:href="@{/admin/users}" style="color: #cbd5e1; text-decoration: none;">Customers</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container" style="padding: 2.5rem 1rem;">
+    <!-- Welcome Header -->
+    <div style="margin-bottom: 2rem;">
+        <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--secondary);">Store Analytics &amp; Performance</h1>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Real-time business overview, order volumes, revenue metrics, and customer activity</p>
+    </div>
+
+    <!-- Stat Cards 4-Column Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+        <!-- Total Revenue -->
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Total Revenue</span>
+                <span style="font-size: 1.5rem;">💰</span>
+            </div>
+            <div style="font-size: 1.85rem; font-weight: 800; color: var(--primary);" th:text="${'$' + #numbers.formatDecimal(totalRevenue, 1, 2)}">$0.00</div>
+            <div style="font-size: 0.78rem; color: #16a34a; margin-top: 0.35rem; font-weight: 600;">Live orders processed</div>
+        </div>
+
+        <!-- Total Orders -->
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Total Orders</span>
+                <span style="font-size: 1.5rem;">📦</span>
+            </div>
+            <div style="font-size: 1.85rem; font-weight: 800; color: var(--secondary);" th:text="${totalOrders}">0</div>
+            <a th:href="@{/admin/orders}" style="font-size: 0.78rem; color: var(--primary); margin-top: 0.35rem; display: inline-block; font-weight: 600; text-decoration: none;">View orders &rarr;</a>
+        </div>
+
+        <!-- Active Catalog Items -->
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Active Products</span>
+                <span style="font-size: 1.5rem;">🏷️</span>
+            </div>
+            <div style="font-size: 1.85rem; font-weight: 800; color: var(--secondary);" th:text="${totalProducts}">12</div>
+            <a th:href="@{/admin/products}" style="font-size: 0.78rem; color: var(--primary); margin-top: 0.35rem; display: inline-block; font-weight: 600; text-decoration: none;">Manage catalog &rarr;</a>
+        </div>
+
+        <!-- Registered Customers -->
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Registered Users</span>
+                <span style="font-size: 1.5rem;">👥</span>
+            </div>
+            <div style="font-size: 1.85rem; font-weight: 800; color: var(--secondary);" th:text="${totalUsers}">2</div>
+            <a th:href="@{/admin/users}" style="font-size: 0.78rem; color: var(--primary); margin-top: 0.35rem; display: inline-block; font-weight: 600; text-decoration: none;">View users &rarr;</a>
+        </div>
+    </div>
+
+    <!-- Status Breakdown & Quick Actions Grid -->
+    <div style="display: grid; grid-template-columns: 1fr 340px; gap: 2rem; align-items: start; margin-bottom: 2.5rem;">
+        <!-- Recent Orders Table -->
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--secondary);">Recent Order Inflow</h2>
+                <a th:href="@{/admin/orders}" class="btn-secondary" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; text-decoration: none; color: var(--secondary);">View All</a>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: var(--text-secondary);">
+                            <th style="padding: 0.65rem 0.75rem;">Order #</th>
+                            <th style="padding: 0.65rem 0.75rem;">Customer</th>
+                            <th style="padding: 0.65rem 0.75rem;">Date</th>
+                            <th style="padding: 0.65rem 0.75rem;">Total</th>
+                            <th style="padding: 0.65rem 0.75rem;">Status</th>
+                            <th style="padding: 0.65rem 0.75rem; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="order : ${recentOrders}" style="border-bottom: 1px solid var(--border-subtle);">
+                            <td style="padding: 0.75rem; font-weight: 700; color: var(--primary);" th:text="${order.orderNumber}">FH-1001</td>
+                            <td style="padding: 0.75rem;" th:text="${order.user.fullName}">Customer</td>
+                            <td style="padding: 0.75rem; color: var(--text-secondary);" th:text="${#temporals.format(order.createdAt, 'dd MMM yyyy')}">28 Oct</td>
+                            <td style="padding: 0.75rem; font-weight: 700;" th:text="${order.formattedTotal}">$149.99</td>
+                            <td style="padding: 0.75rem;">
+                                <span class="badge" th:classappend="${order.statusBadgeClass}" 
+                                      style="padding: 0.2rem 0.6rem; border-radius: var(--radius-full); font-size: 0.72rem; font-weight: 700;" 
+                                      th:text="${order.formattedStatus}">
+                                    Placed
+                                </span>
+                            </td>
+                            <td style="padding: 0.75rem; text-align: right;">
+                                <a th:href="@{/orders/{id}(id=${order.orderNumber})}" style="font-size: 0.8rem; color: var(--primary); font-weight: 700; text-decoration: none;">View</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${recentOrders == null or recentOrders.isEmpty()}">
+                            <td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-muted);">No orders recorded yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Quick Management Links & Status Breakdown -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Quick Actions -->
+            <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+                <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--secondary); margin-bottom: 1rem;">Quick Actions</h3>
+                <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                    <a th:href="@{/admin/products/add}" class="btn-primary" style="justify-content: center; padding: 0.65rem 1rem; font-size: 0.88rem; text-decoration: none;">
+                        + Add New Product
+                    </a>
+                    <a th:href="@{/admin/coupons}" class="btn-secondary" style="justify-content: center; padding: 0.65rem 1rem; font-size: 0.88rem; text-decoration: none; color: var(--secondary);">
+                        🏷️ Create Discount Coupon
+                    </a>
+                    <a th:href="@{/admin/categories}" class="btn-secondary" style="justify-content: center; padding: 0.65rem 1rem; font-size: 0.88rem; text-decoration: none; color: var(--secondary);">
+                        🗂️ Manage Categories
+                    </a>
+                </div>
+            </div>
+
+            <!-- Order Status Metrics -->
+            <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+                <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--secondary); margin-bottom: 1rem;">Orders Pipeline</h3>
+                <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.85rem;">
+                    <div th:each="entry : ${orderStats}" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.4rem;">
+                        <span style="color: var(--text-secondary);" th:text="${entry.key}">ORDER_PLACED</span>
+                        <strong style="color: var(--secondary);" th:text="${entry.value}">0</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+</body>
+</html>

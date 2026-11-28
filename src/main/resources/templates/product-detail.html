@@ -9,117 +9,353 @@
 <main class="container">
     <!-- Breadcrumbs -->
     <nav class="breadcrumbs">
-        <a th:href="@{/}">Store</a>
+        <a th:href="@{/}">Home</a>
         <span>&rsaquo;</span>
         <a th:href="@{/(category=${product.category})}" th:text="${product.category}">Category</a>
         <span>&rsaquo;</span>
         <span th:text="${product.name}" style="color: var(--secondary); font-weight: 600;">Product</span>
     </nav>
 
+    <!-- Flash Alerts -->
+    <div th:if="${errorMessage}" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171; padding: 0.85rem 1.25rem; border-radius: var(--radius-md); font-size: 0.9rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <span th:text="${errorMessage}">Error Message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+    <div th:if="${successMessage}" class="flash-alert flash-alert-success">
+        <span th:text="${successMessage}">Success Message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+    <div th:if="${infoMessage}" style="background-color: #eff6ff; color: #1e40af; border: 1px solid #60a5fa; padding: 0.85rem 1.25rem; border-radius: var(--radius-md); font-size: 0.9rem; margin-bottom: 1.5rem;">
+        <span th:text="${infoMessage}">Info Message</span>
+    </div>
+
     <!-- Product Details Main Grid -->
     <div class="detail-grid">
-        <!-- Gallery / Image -->
-        <div class="detail-gallery">
-            <img th:src="${product.imageUrl}" th:alt="${product.name}">
-        </div>
-
-        <!-- Product Information -->
-        <div class="detail-info">
-            <div class="detail-badge-row">
-                <span class="badge-category" th:text="${product.category}">Electronics</span>
-                <span class="badge-in-stock">In Stock &amp; Ready to Ship</span>
-            </div>
-
-            <h1 class="detail-title" th:text="${product.name}">Product Name</h1>
-
-            <div class="detail-rating">
-                <span>★ ★ ★ ★ ★</span>
-                <span style="font-weight: 700; color: var(--secondary);" th:text="${product.rating}">4.8</span>
-                <span class="reviews-count" th:text="'(' + ${product.reviewsCount} + ' customer reviews)'">(142 reviews)</span>
-            </div>
-
-            <div class="detail-price-box">
-                <div class="detail-price" th:text="${product.formattedPrice}">$149.99</div>
-                <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">
-                    Taxes calculated at checkout &bull; Free standard shipping over $50
+        <!-- Left: Interactive Multi-Image Gallery -->
+        <div class="detail-gallery-container">
+            <div class="detail-thumbnails" th:if="${product.allImages != null and product.allImages.size() > 1}">
+                <div th:each="img, stat : ${product.allImages}" 
+                     class="detail-thumb-item" 
+                     th:classappend="${stat.first} ? 'active' : ''"
+                     onclick="switchProductImage(this, '[[${img}]]')">
+                    <img th:src="${img}" th:alt="${product.name} + ' angle ' + ${stat.index + 1}">
                 </div>
             </div>
 
-            <p class="detail-description" th:text="${product.description}">
-                Full product description and overview text explaining key benefits and materials.
-            </p>
+            <div class="detail-main-image-wrapper">
+                <span class="badge-discount" th:if="${product.discountPercent > 0}" th:text="${product.discountPercent + '% OFF'}">25% OFF</span>
+                <button type="button" 
+                        class="btn-wishlist-toggle" 
+                        th:data-product-id="${product.id}"
+                        style="position: absolute; top: 1rem; right: 1rem; z-index: 3;"
+                        title="Add to Wishlist">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                </button>
+                <img id="mainProductImg" th:src="${product.imageUrl}" th:alt="${product.name}" class="detail-main-image">
+            </div>
+        </div>
 
-            <h4 class="features-header">Key Highlights &amp; Specifications:</h4>
-            <ul class="features-list">
-                <li th:each="feature : ${product.features}" th:text="${feature}">Feature Specification Item</li>
-            </ul>
+        <!-- Right: Product Information & Purchase Controls -->
+        <div class="detail-info">
+            <!-- Stock & Category Badges -->
+            <div class="detail-badge-row">
+                <span class="badge-category" th:text="${product.category}">Fashion</span>
+                <span th:class="${product.stockBadgeClass}" th:text="${product.stockBadgeText}">In Stock</span>
+            </div>
 
-            <!-- Add to Cart Form with Quantity Selector -->
-            <form th:action="@{/cart/add}" method="post" class="ajax-add-to-cart-form">
-                <input type="hidden" name="productId" th:value="${product.id}">
-                <input type="hidden" name="returnUrl" th:value="@{/products/{id}(id=${product.id})}">
+            <!-- Product Title -->
+            <h1 class="detail-title" th:text="${product.name}">Product Name</h1>
 
-                <div class="action-row">
-                    <!-- Quantity Stepper -->
+            <!-- Ratings & Reviews -->
+            <div class="detail-rating">
+                <span class="product-rating-badge" style="font-size: 0.85rem; padding: 0.2rem 0.6rem;">
+                    <span th:text="${product.rating}">4.5</span> ★
+                </span>
+                <span class="reviews-count" th:text="'(' + ${product.reviewsCount} + ' Verified Customer Ratings & Reviews)'">(142 reviews)</span>
+            </div>
+
+            <!-- Pricing Box -->
+            <div class="detail-price-box">
+                <div style="display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap;">
+                    <div class="detail-price" th:text="${product.formattedPrice}">$29.99</div>
+                    <div class="product-original-price" th:if="${product.originalPrice > product.price}" th:text="${product.formattedOriginalPrice}" style="font-size: 1.25rem;">$49.99</div>
+                    <div class="product-discount-text" th:if="${product.discountPercent > 0}" th:text="${product.discountPercent + '% off'}" style="font-size: 1.1rem;">25% off</div>
+                </div>
+                <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem; display: flex; gap: 0.5rem; align-items: center;">
+                    <span>Inclusive of all taxes</span>
+                    <span>&bull;</span>
+                    <strong style="color: #16a34a;" th:if="${product.freeDelivery}">🚚 Free Delivery on this order</strong>
+                </div>
+            </div>
+
+            <!-- Select Size (Where Applicable) -->
+            <div th:if="${product.availableSizes != null and !product.availableSizes.isEmpty()}">
+                <div class="variant-section-title">
+                    <span>📏 Select Size:</span>
+                    <span id="selectedSizeLabel" style="color: var(--primary); font-weight: 700;">
+                        <span th:text="${product.availableSizes.get(0)}">S</span>
+                    </span>
+                </div>
+                <div class="variant-chips">
+                    <button type="button" 
+                            th:each="size, stat : ${product.availableSizes}"
+                            class="variant-chip"
+                            th:classappend="${stat.first} ? 'active' : ''"
+                            th:text="${size}"
+                            onclick="selectSize(this, '[[${size}]]')">
+                        S
+                    </button>
+                </div>
+            </div>
+
+            <!-- Select Color (Where Applicable) -->
+            <div th:if="${product.availableColors != null and !product.availableColors.isEmpty()}">
+                <div class="variant-section-title">
+                    <span>🎨 Select Color:</span>
+                    <span id="selectedColorLabel" style="color: var(--primary); font-weight: 700;">
+                        <span th:text="${product.availableColors.get(0)}">Navy Blue</span>
+                    </span>
+                </div>
+                <div class="variant-chips">
+                    <button type="button" 
+                            th:each="color, stat : ${product.availableColors}"
+                            class="variant-chip"
+                            th:classappend="${stat.first} ? 'active' : ''"
+                            th:text="${color}"
+                            onclick="selectColor(this, '[[${color}]]')">
+                        Navy Blue
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quantity Selector & Available Stock Validator -->
+            <div>
+                <div class="variant-section-title">
+                    <span>🔢 Select Quantity:</span>
+                    <span style="font-size: 0.82rem; color: var(--text-muted); font-weight: normal;" 
+                          th:if="${product.inStock}" 
+                          th:text="'(Max ' + ${product.stockQuantity} + ' available)'">(Max 50 available)</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 1rem;">
                     <div class="qty-control">
-                        <button type="button" class="qty-btn qty-minus" aria-label="Decrease quantity">&minus;</button>
-                        <input type="number" name="quantity" class="qty-input" value="1" min="1" max="99" readonly>
-                        <button type="button" class="qty-btn qty-plus" aria-label="Increase quantity">&plus;</button>
+                        <button type="button" class="qty-btn" onclick="adjustProductQty(-1)" aria-label="Decrease quantity" th:disabled="${!product.inStock}">&minus;</button>
+                        <input type="number" id="detailQtyInput" class="qty-input" value="1" min="1" th:max="${product.stockQuantity}" readonly>
+                        <button type="button" class="qty-btn" onclick="adjustProductQty(1)" aria-label="Increase quantity" th:disabled="${!product.inStock}">&plus;</button>
                     </div>
+                    <div id="qtyStockWarning" style="color: #dc2626; font-size: 0.82rem; font-weight: 700; display: none;">
+                        Reached maximum available stock limit!
+                    </div>
+                </div>
+            </div>
 
-                    <!-- Add to Cart Button -->
-                    <button type="submit" class="btn-primary btn-large">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M11 9h2V6h3V4h-3V1h-2v3H8v2h3v3zm-4 9c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zm-9.83-3.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.86-7.01L19.42 4h-.01l-1.1 2-2.76 5H8.53l-.13-.27L6.16 6l-.95-2-.94-2H1v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.13 0-.25-.11-.25-.25z"/>
+            <!-- Dual Action Buttons: Add to Cart (Secondary) & Buy Now (Primary) -->
+            <div class="detail-cta-group">
+                <!-- Add to Cart Form (Secondary Style) -->
+                <form th:action="@{/cart/add}" method="post" id="detailAddToCartForm" class="ajax-add-to-cart-form" style="flex: 1;">
+                    <input type="hidden" name="productId" th:value="${product.id}">
+                    <input type="hidden" name="quantity" id="cartFormQty" value="1">
+                    <input type="hidden" name="returnUrl" th:value="@{/products/{id}(id=${product.id})}">
+                    <button type="submit" class="btn-detail-cart" th:disabled="${!product.inStock}">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
                         </svg>
                         <span>Add to Cart</span>
                     </button>
-                </div>
-            </form>
+                </form>
 
-            <!-- Store Guarantees -->
+                <!-- Buy Now Form (Primary Prominent Style) -->
+                <form th:action="@{/buy-now}" method="post" id="detailBuyNowForm" style="flex: 1.25;">
+                    <input type="hidden" name="productId" th:value="${product.id}">
+                    <input type="hidden" name="quantity" id="buyNowFormQty" value="1">
+                    <input type="hidden" name="size" id="buyNowFormSize" th:value="${product.availableSizes != null and !product.availableSizes.isEmpty() ? product.availableSizes.get(0) : ''}">
+                    <input type="hidden" name="color" id="buyNowFormColor" th:value="${product.availableColors != null and !product.availableColors.isEmpty() ? product.availableColors.get(0) : ''}">
+                    <button type="submit" class="btn-detail-buy" th:disabled="${!product.inStock}">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+                        </svg>
+                        <span>Buy Now</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Delivery PIN Code Checker (Meesho-style Feature) -->
+            <div class="pincode-card">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="font-size: 1.2rem;">📍</span>
+                    <strong style="color: var(--secondary); font-size: 0.95rem;">Check Delivery &amp; Cash on Delivery Availability</strong>
+                </div>
+                <div class="pincode-input-row">
+                    <input type="text" id="pincodeInput" class="pincode-input" placeholder="Enter 6-digit PIN" maxlength="6">
+                    <button type="button" class="pincode-btn" onclick="checkDeliveryPincode()">Check</button>
+                </div>
+                <div id="pincodeResult" class="pincode-result" style="display: none;"></div>
+            </div>
+
+            <!-- Product Description -->
+            <div>
+                <h4 class="features-header">Product Overview</h4>
+                <p class="detail-description" th:text="${product.description}" style="margin-top: 0.4rem;">
+                    Full product description and overview text explaining key benefits and materials.
+                </p>
+            </div>
+
+            <!-- Highlights & Specifications -->
+            <div>
+                <h4 class="features-header">Specifications &amp; Highlights</h4>
+                <ul class="features-list" style="margin-top: 0.4rem;">
+                    <li th:each="feature : ${product.features}" th:text="${feature}">Feature Specification Item</li>
+                    <li th:if="${product.features == null or product.features.isEmpty()}">100% Genuine Certified Quality</li>
+                    <li th:if="${product.features == null or product.features.isEmpty()}">Standard Fit &amp; Premium Materials</li>
+                </ul>
+            </div>
+
+            <!-- Store Guarantees (Meesho Style) -->
             <div class="guarantees-bar">
                 <div class="guarantee-item">
-                    <span>⚡</span>
-                    <span>Same-day Dispatch</span>
+                    <span style="font-size: 1.5rem;">🚚</span>
+                    <span>Free Delivery</span>
                 </div>
                 <div class="guarantee-item">
-                    <span>🛡️</span>
-                    <span>30-Day Hassle-Free Return</span>
+                    <span style="font-size: 1.5rem;">💵</span>
+                    <span>Cash on Delivery</span>
                 </div>
                 <div class="guarantee-item">
-                    <span>🔒</span>
-                    <span>Encrypted Checkout</span>
+                    <span style="font-size: 1.5rem;">🔄</span>
+                    <span>7-Day Easy Returns</span>
+                </div>
+                <div class="guarantee-item">
+                    <span style="font-size: 1.5rem;">🔒</span>
+                    <span>100% Secure Checkout</span>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Related Products Section -->
+    <!-- Customer Reviews Section -->
+    <section class="customer-reviews-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--secondary);">Customer Ratings &amp; Reviews</h2>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.35rem;">
+                    <span class="product-rating-badge" style="font-size: 1rem; padding: 0.25rem 0.75rem;">
+                        <span th:text="${product.rating}">4.5</span> ★
+                    </span>
+                    <span style="font-size: 0.9rem; color: var(--text-secondary);" th:text="'Based on ' + ${product.reviewsCount} + ' verified customer reviews'">Based on 142 reviews</span>
+                </div>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem 1.25rem; font-size: 0.85rem; color: #16a34a; font-weight: 700;">
+                ✓ 100% Verified Purchases
+            </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <div class="review-item">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span class="product-rating-badge" style="font-size: 0.75rem; padding: 0.1rem 0.45rem;">5 ★</span>
+                        <strong style="font-size: 0.92rem; color: var(--secondary);">Ananya Verma</strong>
+                        <span style="font-size: 0.75rem; color: #16a34a; font-weight: 700;">✓ Verified Buyer</span>
+                    </div>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">2 days ago</span>
+                </div>
+                <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.4;">
+                    Absolutely love this product! The quality exceeded my expectations for the price. Delivery was super fast within 3 days. Highly recommended for daily use.
+                </p>
+            </div>
+
+            <div class="review-item">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span class="product-rating-badge" style="font-size: 0.75rem; padding: 0.1rem 0.45rem;">4 ★</span>
+                        <strong style="font-size: 0.92rem; color: var(--secondary);">Rahul Sharma</strong>
+                        <span style="font-size: 0.75rem; color: #16a34a; font-weight: 700;">✓ Verified Buyer</span>
+                    </div>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">1 week ago</span>
+                </div>
+                <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.4;">
+                    Good fitting, comfortable material, and looks exactly like the product photos shown. Cash on delivery was seamless.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Similar Products Section -->
     <section style="margin-bottom: 4rem;" th:if="${relatedProducts != null and !relatedProducts.isEmpty()}">
-        <h2 style="font-size: 1.45rem; margin-bottom: 1.5rem; color: var(--secondary);">You May Also Like</h2>
+        <h2 style="font-size: 1.45rem; margin-bottom: 1.5rem; color: var(--secondary); font-weight: 800;">Similar Products For You</h2>
         
         <div class="products-grid">
             <div th:each="related : ${relatedProducts}" class="product-card" th:data-category="${related.category}">
                 <div class="card-img-wrapper">
-                    <span class="badge-category" th:text="${related.category}">Category</span>
+                    <span class="badge-discount" th:if="${related.discountPercent > 0}" th:text="${related.discountPercent + '% OFF'}">25% OFF</span>
+                    <button type="button" class="btn-wishlist-toggle" th:data-product-id="${related.id}" title="Add to Wishlist">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                        </svg>
+                    </button>
                     <a th:href="@{/products/{id}(id=${related.id})}">
                         <img th:src="${related.imageUrl}" th:alt="${related.name}" class="product-img" loading="lazy">
                     </a>
                 </div>
                 <div class="card-body">
-                    <div class="product-rating">
-                        <span>★</span>
-                        <span style="font-weight: 700;" th:text="${related.rating}">4.7</span>
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+                        <span class="product-rating-badge">
+                            <span th:text="${related.rating}">4.7</span> ★
+                        </span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);" th:text="'(' + ${related.reviewsCount} + ' Reviews)'">(142)</span>
                     </div>
+
                     <h3 class="product-title">
                         <a th:href="@{/products/{id}(id=${related.id})}" th:text="${related.name}">Related Product</a>
                     </h3>
-                    <div class="card-footer">
-                        <div class="product-price" th:text="${related.formattedPrice}">$79.99</div>
-                        <a th:href="@{/products/{id}(id=${related.id})}" class="btn-primary" style="padding: 0.45rem 0.95rem; font-size: 0.82rem;">
-                            View
-                        </a>
+
+                    <div class="pricing-row">
+                        <div class="product-price" th:text="${related.formattedPrice}">$29.99</div>
+                        <div class="product-original-price" th:if="${related.originalPrice > related.price}" th:text="${related.formattedOriginalPrice}">$49.99</div>
+                        <div class="product-discount-text" th:if="${related.discountPercent > 0}" th:text="${related.discountPercent + '% off'}">25% off</div>
+                    </div>
+
+                    <div class="free-delivery-tag" th:if="${related.freeDelivery}">
+                        <span>🚚 Free Delivery</span>
+                    </div>
+
+                    <div class="card-footer" style="flex-direction: column; align-items: stretch; gap: 0.6rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;" th:text="${related.category}">Category</span>
+                            <span th:if="${!related.inStock}" class="badge-out-of-stock" style="font-size: 0.7rem; padding: 0.15rem 0.5rem;">Out of Stock</span>
+                            <span th:if="${related.inStock and related.isLowStock()}" class="badge-low-stock" style="font-size: 0.7rem; padding: 0.15rem 0.5rem;" th:text="'Only ' + ${related.stockQuantity} + ' Left!'">Only 3 Left!</span>
+                            <span th:if="${related.inStock and !related.isLowStock()}" style="font-size: 0.72rem; color: #16a34a; font-weight: 700;">In Stock</span>
+                        </div>
+
+                        <div class="card-footer-buttons">
+                            <form th:action="@{/cart/add}" method="post" class="ajax-add-to-cart-form" style="flex: 1;">
+                                <input type="hidden" name="productId" th:value="${related.id}">
+                                <input type="hidden" name="quantity" value="1">
+                                <input type="hidden" name="returnUrl" th:value="@{/products/{id}(id=${product.id})}">
+                                <button type="submit" class="btn-card-cart" th:disabled="${!related.inStock}">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                                        <path d="M16 10a4 4 0 0 1-8 0"></path>
+                                    </svg>
+                                    <span>Add to Cart</span>
+                                </button>
+                            </form>
+
+                            <form th:action="@{/buy-now}" method="post" style="flex: 1;">
+                                <input type="hidden" name="productId" th:value="${related.id}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn-card-buy-now" th:disabled="${!related.inStock}">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+                                    </svg>
+                                    <span>Buy Now</span>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -132,6 +368,86 @@
 
 <!-- Scripts -->
 <div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script th:inline="javascript">
+const maxStockLimit = /*[[${product.stockQuantity}]]*/ 50;
+const isInStock = /*[[${product.inStock}]]*/ true;
+
+function switchProductImage(thumbnailEl, imageUrl) {
+    document.querySelectorAll('.detail-thumb-item').forEach(el => el.classList.remove('active'));
+    thumbnailEl.classList.add('active');
+    const mainImg = document.getElementById('mainProductImg');
+    if (mainImg) {
+        mainImg.style.opacity = '0.5';
+        mainImg.src = imageUrl;
+        setTimeout(() => { mainImg.style.opacity = '1'; }, 150);
+    }
+}
+
+function selectSize(buttonEl, sizeValue) {
+    document.querySelectorAll('.variant-chips button').forEach(b => {
+        if (b.closest('div').previousElementSibling && b.closest('div').previousElementSibling.innerText.includes('Size')) {
+            b.classList.remove('active');
+        }
+    });
+    buttonEl.classList.add('active');
+    document.getElementById('selectedSizeLabel').textContent = sizeValue;
+    document.getElementById('buyNowFormSize').value = sizeValue;
+}
+
+function selectColor(buttonEl, colorValue) {
+    document.querySelectorAll('.variant-chips button').forEach(b => {
+        if (b.closest('div').previousElementSibling && b.closest('div').previousElementSibling.innerText.includes('Color')) {
+            b.classList.remove('active');
+        }
+    });
+    buttonEl.classList.add('active');
+    document.getElementById('selectedColorLabel').textContent = colorValue;
+    document.getElementById('buyNowFormColor').value = colorValue;
+}
+
+function adjustProductQty(delta) {
+    if (!isInStock) return;
+    const qtyInput = document.getElementById('detailQtyInput');
+    const warning = document.getElementById('qtyStockWarning');
+    let current = parseInt(qtyInput.value) || 1;
+    let next = current + delta;
+
+    if (next < 1) next = 1;
+    if (next > maxStockLimit) {
+        next = maxStockLimit;
+        if (warning) warning.style.display = 'block';
+    } else {
+        if (warning) warning.style.display = 'none';
+    }
+
+    qtyInput.value = next;
+    document.getElementById('cartFormQty').value = next;
+    document.getElementById('buyNowFormQty').value = next;
+}
+
+function checkDeliveryPincode() {
+    const input = document.getElementById('pincodeInput').value.trim();
+    const resultBox = document.getElementById('pincodeResult');
+    if (!/^\d{6}$/.test(input)) {
+        resultBox.style.display = 'block';
+        resultBox.style.color = '#dc2626';
+        resultBox.innerHTML = '⚠️ Please enter a valid 6-digit Indian PIN code (e.g., 560001, 110001).';
+        return;
+    }
+
+    // Calculate delivery date estimate: 3 to 4 business days
+    const deliveryDate = new Date();
+    deliveryDate.setDate(deliveryDate.getDate() + 3);
+    const dateStr = deliveryDate.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+
+    resultBox.style.display = 'block';
+    resultBox.style.color = '#15803d';
+    resultBox.innerHTML = '✅ <strong>Delivery Available to ' + input + '</strong><br>' +
+        '🚚 Expected Delivery: <strong>' + dateStr + '</strong> &bull; Free Shipping<br>' +
+        '💵 Cash on Delivery (COD) Available at this location.';
+}
+</script>
 
 </body>
 </html>

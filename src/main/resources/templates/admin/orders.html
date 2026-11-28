@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Manage Orders - Admin')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<!-- Admin Nav Sub-bar -->
+<nav style="background: #1e1b4b; color: #fff; padding: 0.75rem 0; box-shadow: var(--shadow-sm);">
+    <div class="container" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span style="background: #7c3aed; color: #fff; padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 800;">ADMIN</span>
+            <strong style="font-size: 1rem;">Order Fulfillment &amp; Shipments</strong>
+        </div>
+        <div style="display: flex; gap: 1.25rem; font-size: 0.88rem; font-weight: 600;">
+            <a th:href="@{/admin}" style="color: #cbd5e1; text-decoration: none;">Dashboard</a>
+            <a th:href="@{/admin/orders}" style="color: #c084fc; text-decoration: none;">Orders</a>
+            <a th:href="@{/admin/products}" style="color: #cbd5e1; text-decoration: none;">Products</a>
+            <a th:href="@{/admin/categories}" style="color: #cbd5e1; text-decoration: none;">Categories</a>
+            <a th:href="@{/admin/coupons}" style="color: #cbd5e1; text-decoration: none;">Coupons</a>
+            <a th:href="@{/admin/users}" style="color: #cbd5e1; text-decoration: none;">Customers</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container" style="padding: 2.5rem 1rem;">
+    <!-- Flash Messages -->
+    <div th:if="${successMessage}" class="flash-alert flash-alert-success">
+        <span th:text="${successMessage}">Success message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+    <div th:if="${errorMessage}" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.88rem; margin-bottom: 1.5rem;">
+        <span th:text="${errorMessage}">Error message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+
+    <!-- Header & Filter Pills -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm); margin-bottom: 2rem;">
+        <div style="margin-bottom: 1.25rem;">
+            <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--secondary); margin-bottom: 0.25rem;">Customer Orders &amp; Shipment Status</h1>
+            <p style="color: var(--text-secondary); font-size: 0.88rem;">Advance customer orders through the shipment pipeline (Placed &rarr; Confirmed &rarr; Processing &rarr; Packed &rarr; Shipped &rarr; Out for Delivery &rarr; Delivered)</p>
+        </div>
+
+        <!-- Filter By Status Tabs -->
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a th:href="@{/admin/orders}" 
+               style="padding: 0.4rem 0.85rem; border-radius: var(--radius-full); font-size: 0.8rem; font-weight: 600; text-decoration: none; border: 1px solid var(--border-color);"
+               th:styleappend="${selectedStatus == 'ALL'} ? 'background: var(--primary); color: #fff; border-color: var(--primary);' : 'background: #f8fafc; color: var(--text-secondary);'">
+                All Orders
+            </a>
+            <a th:each="st : ${statusOptions}" 
+               th:href="@{/admin/orders(status=${st})}"
+               style="padding: 0.4rem 0.85rem; border-radius: var(--radius-full); font-size: 0.8rem; font-weight: 600; text-decoration: none; border: 1px solid var(--border-color);"
+               th:styleappend="${selectedStatus == st} ? 'background: var(--primary); color: #fff; border-color: var(--primary);' : 'background: #f8fafc; color: var(--text-secondary);'"
+               th:text="${st}">
+                STATUS
+            </a>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+                <thead>
+                    <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); text-align: left;">
+                        <th style="padding: 1rem 1.25rem;">Order Details</th>
+                        <th style="padding: 1rem 1.25rem;">Customer &amp; Destination</th>
+                        <th style="padding: 1rem 1.25rem;">Items &amp; Total</th>
+                        <th style="padding: 1rem 1.25rem;">Payment</th>
+                        <th style="padding: 1rem 1.25rem;">Current Status</th>
+                        <th style="padding: 1rem 1.25rem;">Update Stage</th>
+                        <th style="padding: 1rem 1.25rem; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="order : ${orders}" style="border-bottom: 1px solid var(--border-subtle);">
+                        <!-- Order # & Date -->
+                        <td style="padding: 1rem 1.25rem;">
+                            <a th:href="@{/orders/{id}(id=${order.orderNumber})}" style="font-weight: 800; color: var(--primary); text-decoration: none;" th:text="${order.orderNumber}">#FH-1001</a>
+                            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;" th:text="${#temporals.format(order.createdAt, 'dd MMM yyyy, hh:mm a')}">28 Oct 2026</div>
+                        </td>
+
+                        <!-- Customer & Destination -->
+                        <td style="padding: 1rem 1.25rem;">
+                            <strong style="color: var(--secondary);" th:text="${order.shippingFullName}">Pooja Sharma</strong>
+                            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;" th:text="${order.shippingCity + ', ' + order.shippingState}">Bangalore</div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);" th:text="${order.shippingMobile}">9876543210</div>
+                        </td>
+
+                        <!-- Items & Total -->
+                        <td style="padding: 1rem 1.25rem;">
+                            <div style="font-weight: 800; color: var(--secondary);" th:text="${order.formattedTotal}">$149.99</div>
+                            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;" th:text="${order.items.size() + ' item(s)'}">1 item</div>
+                        </td>
+
+                        <!-- Payment -->
+                        <td style="padding: 1rem 1.25rem;">
+                            <div style="font-weight: 600; font-size: 0.82rem;" th:text="${order.paymentMethod}">COD</div>
+                            <span style="font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: var(--radius-sm);"
+                                  th:styleappend="${order.paymentStatus == 'PAID'} ? 'background: #dcfce7; color: #15803d;' : 'background: #fef3c7; color: #b45309;'"
+                                  th:text="${order.paymentStatus}">
+                                PENDING
+                            </span>
+                        </td>
+
+                        <!-- Current Status -->
+                        <td style="padding: 1rem 1.25rem;">
+                            <span class="badge" th:classappend="${order.statusBadgeClass}" 
+                                  style="padding: 0.25rem 0.7rem; border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 700;"
+                                  th:text="${order.formattedStatus}">
+                                Placed
+                            </span>
+                        </td>
+
+                        <!-- Status Update Form -->
+                        <td style="padding: 1rem 1.25rem;">
+                            <form th:action="@{/admin/orders/{id}/status(id=${order.id})}" method="post" style="display: flex; gap: 0.4rem; align-items: center;">
+                                <select name="status" style="padding: 0.4rem 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.8rem;">
+                                    <option th:each="opt : ${statusOptions}" th:value="${opt}" th:text="${opt}" th:selected="${opt == order.orderStatus}"></option>
+                                </select>
+                                <button type="submit" class="btn-primary" style="padding: 0.4rem 0.75rem; font-size: 0.78rem;">Update</button>
+                            </form>
+                        </td>
+
+                        <!-- Actions -->
+                        <td style="padding: 1rem 1.25rem; text-align: right;">
+                            <div style="display: flex; gap: 0.4rem; justify-content: flex-end;">
+                                <a th:href="@{/orders/track/{id}(id=${order.orderNumber})}" class="btn-secondary" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; border-radius: var(--radius-sm); text-decoration: none; color: var(--secondary);">
+                                    Track
+                                </a>
+                                <a th:href="@{/orders/{id}(id=${order.orderNumber})}" class="btn-primary" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; border-radius: var(--radius-sm); text-decoration: none;">
+                                    View
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${orders == null or orders.isEmpty()}">
+                        <td colspan="7" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+                            No orders found matching this filter.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+</body>
+</html>

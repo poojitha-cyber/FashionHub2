@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Order Details #' + ${order.orderNumber})}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container" style="padding: 2.5rem 1rem;">
+    <!-- Breadcrumbs -->
+    <nav class="breadcrumbs" style="margin-bottom: 1.5rem;">
+        <a th:href="@{/}">Home</a>
+        <span>&rsaquo;</span>
+        <a th:href="@{/orders}">My Orders</a>
+        <span>&rsaquo;</span>
+        <span th:text="'Order #' + ${order.orderNumber}" style="color: var(--secondary); font-weight: 600;">Order</span>
+    </nav>
+
+    <!-- Success banner when just placed -->
+    <div th:if="${newOrderSuccess}" style="background: #ecfdf5; border: 1px solid #10b981; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem;">
+        <div style="width: 48px; height: 48px; border-radius: 50%; background: #10b981; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800;">✓</div>
+        <div>
+            <h2 style="font-size: 1.25rem; font-weight: 800; color: #065f46;">Order Placed Successfully! 🎉</h2>
+            <p style="color: #047857; font-size: 0.88rem; margin-top: 0.25rem;">
+                Thank you for your order. We've notified our suppliers and your package will be dispatched shortly.
+            </p>
+        </div>
+    </div>
+
+    <!-- Flash Alert Messages -->
+    <div th:if="${successMessage}" class="flash-alert flash-alert-success">
+        <span th:text="${successMessage}">Success message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+    <div th:if="${errorMessage}" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.88rem; margin-bottom: 1.5rem;">
+        <span th:text="${errorMessage}">Error message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+
+    <!-- Header bar -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm); margin-bottom: 1.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+                <h1 style="font-size: 1.45rem; font-weight: 800; color: var(--secondary); margin: 0;" th:text="'Order #' + ${order.orderNumber}">Order #FH-1001</h1>
+                <span class="badge" th:classappend="${order.statusBadgeClass}" 
+                      style="padding: 0.35rem 0.85rem; border-radius: var(--radius-full); font-size: 0.8rem; font-weight: 700;"
+                      th:text="${order.formattedStatus}">
+                    Confirmed
+                </span>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin: 0;">
+                Placed on <span th:text="${#temporals.format(order.createdAt, 'dd MMMM yyyy, hh:mm a')}">28 Oct 2026, 02:30 PM</span>
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <a th:href="@{/orders/track/{id}(id=${order.orderNumber})}" class="btn-primary" style="padding: 0.6rem 1.25rem; font-size: 0.85rem; text-decoration: none;">
+                🚚 Live Delivery Timeline
+            </a>
+            <a th:href="@{/orders/{id}/invoice(id=${order.orderNumber})}" target="_blank" class="btn-secondary" style="padding: 0.6rem 1.15rem; font-size: 0.85rem; text-decoration: none; color: var(--secondary);">
+                📄 Print Invoice
+            </a>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 360px; gap: 2rem; align-items: start;">
+        <!-- Left: Items Table & Cancellation/Return Options -->
+        <div>
+            <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm); margin-bottom: 1.75rem;">
+                <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--secondary); margin-bottom: 1.25rem;">Ordered Items</h2>
+
+                <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                    <div th:each="item : ${order.items}" style="display: flex; align-items: center; gap: 1rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border-subtle);">
+                        <img th:src="${item.productImageUrl}" th:alt="${item.productName}" style="width: 70px; height: 70px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                        <div style="flex: 1;">
+                            <h3 style="font-size: 0.98rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.25rem;" th:text="${item.productName}">Product Title</h3>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.25rem;" th:text="${item.productCategory}">Category</div>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);" th:text="'Unit Price: ' + ${item.formattedUnitPrice} + ' &times; ' + ${item.quantity}">$29.99 x 1</div>
+                        </div>
+                        <div style="font-size: 1.1rem; font-weight: 800; color: var(--secondary);" th:text="${item.formattedSubtotal}">$29.99</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cancellation / Return Actions Card -->
+            <div th:if="${order.canBeCancelled()}" style="background: #ffffff; border: 1.5px solid #fed7aa; border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+                    <span style="font-size: 1.25rem;">🛑</span>
+                    <h3 style="font-size: 1.1rem; font-weight: 800; color: #c2410c; margin: 0;">Cancel Order</h3>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.4;">
+                    You can cancel this order free of charge before shipment. Reserved product stock will be immediately released, and any online payment will be refunded to your source account.
+                </p>
+                <form th:action="@{/orders/{id}/cancel(id=${order.orderNumber})}" method="post" 
+                      onsubmit="return confirm('Confirm cancellation of order #' + '[[${order.orderNumber}]]' + '?');"
+                      style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <input type="hidden" name="source" value="detail">
+                    <div>
+                        <label for="cancelReason" style="display: block; font-size: 0.82rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.35rem;">Reason for Cancellation:</label>
+                        <select id="cancelReason" name="reason" style="width: 100%; max-width: 360px; padding: 0.55rem 0.85rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.85rem; outline: none;">
+                            <option value="Order placed by mistake">Order placed by mistake / accidental click</option>
+                            <option value="Found better price or deal">Found a better price or deal</option>
+                            <option value="Expected faster delivery">Expected faster delivery date</option>
+                            <option value="Incorrect shipping address entered">Incorrect shipping address entered</option>
+                            <option value="Need to change product size or color">Need to change product size or color</option>
+                            <option value="Changed my mind">Changed my mind</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="submit" 
+                                style="background: #ef4444; color: #ffffff; border: none; padding: 0.65rem 1.4rem; border-radius: var(--radius-md); font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: var(--transition); box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);"
+                                onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">
+                            ✕ Confirm &amp; Cancel Order
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Cancelled Order Status Info Box -->
+            <div th:if="${order.isCancelled()}" style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+                    <span style="font-size: 1.3rem;">❌</span>
+                    <h3 style="font-size: 1.1rem; font-weight: 800; color: #991b1b; margin: 0;">Order Cancelled</h3>
+                </div>
+                <p style="font-size: 0.85rem; color: #7f1d1d; line-height: 1.4; margin: 0;">
+                    This order was cancelled. Reserved items have been returned to inventory.
+                    <span th:if="${order.isRefundInitiated()}"> A full refund of <strong th:text="${order.formattedTotal}">$0.00</strong> was initiated to your original payment method.</span>
+                </p>
+                <div style="margin-top: 1rem;">
+                    <a th:href="@{/}" class="btn-primary" style="padding: 0.5rem 1.1rem; font-size: 0.82rem; text-decoration: none; display: inline-block;">
+                        Browse &amp; Re-Order Items &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <div th:if="${order.canBeReturned()}" style="background: #fff; border: 1px solid #bfdbfe; border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.05rem; font-weight: 700; color: #1d4ed8; margin-bottom: 0.5rem;">Return or Replace Item</h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                    This item was delivered within our 7-day return window. If defective or not as described, request a return below:
+                </p>
+                <form th:action="@{/orders/{id}/return(id=${order.orderNumber})}" method="post" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                    <select name="reason" style="padding: 0.55rem 0.85rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.85rem;">
+                        <option value="Defective or Damaged">Defective or Damaged Item</option>
+                        <option value="Size/Fit issue">Size or Fit Issue</option>
+                        <option value="Wrong Item Received">Wrong Item Received</option>
+                        <option value="Quality not as expected">Quality not as expected</option>
+                    </select>
+                    <button type="submit" onclick="return confirm('Submit return request?');" 
+                            class="btn-primary" style="padding: 0.55rem 1.15rem; font-size: 0.85rem;">
+                        Request Return
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right: Shipping Address & Financial Summary -->
+        <aside style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Shipping Address Details -->
+            <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+                <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--secondary); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem;">
+                    <span>📍</span> Delivery Address
+                </h3>
+                <div style="font-weight: 700; color: var(--secondary); font-size: 0.95rem; margin-bottom: 0.35rem;" th:text="${order.shippingFullName}">Pooja Sharma</div>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 0.5rem;" 
+                   th:text="${order.shippingAddress + ', ' + order.shippingCity + ', ' + order.shippingState + ' - ' + order.shippingPinCode}">
+                    Flat 402, Sunshine Heights, Bangalore, Karnataka - 560103
+                </p>
+                <div style="font-size: 0.82rem; color: var(--text-muted);" th:text="'Contact: ' + ${order.shippingMobile}">Contact: 9876543210</div>
+            </div>
+
+            <!-- Payment & Shipment Summary -->
+            <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+                <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--secondary); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+                    <span>💳</span> Payment Information
+                </h3>
+                <div style="font-size: 0.85rem; display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span style="color: var(--text-secondary);">Method:</span>
+                    <strong style="color: var(--secondary);" th:text="${order.paymentMethod}">CASH ON DELIVERY</strong>
+                </div>
+                <div style="font-size: 0.85rem; display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span style="color: var(--text-secondary);">Payment Status:</span>
+                    <span style="font-weight: 700;" th:styleappend="${order.paymentStatus == 'PAID'} ? 'color: #16a34a;' : 'color: #d97706;'" th:text="${order.paymentStatus}">PAID</span>
+                </div>
+                <div style="font-size: 0.85rem; display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Tracking Number:</span>
+                    <code style="font-size: 0.82rem; color: var(--primary);" th:text="${order.trackingNumber != null ? order.trackingNumber : 'Pending'}">FH-TRK-1001</code>
+                </div>
+            </div>
+
+            <!-- Price Breakdown Card -->
+            <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+                <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--secondary); margin-bottom: 1rem;">Payment Summary</h3>
+                
+                <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.85rem; margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; color: var(--text-secondary);">
+                        <span>Items Subtotal:</span>
+                        <strong style="color: var(--secondary);" th:text="${'$' + #numbers.formatDecimal(order.subtotal, 1, 2)}">$0.00</strong>
+                    </div>
+
+                    <div th:if="${order.discount > 0}" style="display: flex; justify-content: space-between; color: #16a34a;">
+                        <span th:text="'Coupon (' + ${order.couponCode} + '):'">Coupon:</span>
+                        <strong th:text="${'-$' + #numbers.formatDecimal(order.discount, 1, 2)}">-$0.00</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; color: var(--text-secondary);">
+                        <span>Shipping &amp; Delivery:</span>
+                        <strong th:text="${order.shippingFee == 0 ? 'FREE' : ('$' + #numbers.formatDecimal(order.shippingFee, 1, 2))}">FREE</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; color: var(--text-secondary);">
+                        <span>Estimated Taxes (8%):</span>
+                        <strong style="color: var(--secondary);" th:text="${'$' + #numbers.formatDecimal(order.tax, 1, 2)}">$0.00</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 800; color: var(--secondary); border-top: 1px solid var(--border-subtle); padding-top: 0.75rem; margin-top: 0.25rem;">
+                        <span>Final Paid:</span>
+                        <span style="color: var(--primary);" th:text="${order.formattedTotal}">$0.00</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+</body>
+</html>

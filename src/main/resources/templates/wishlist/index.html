@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('My Wishlist')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container" style="padding: 2.5rem 1rem;">
+    <!-- Flash Messages -->
+    <div th:if="${successMessage}" class="flash-alert flash-alert-success">
+        <span th:text="${successMessage}">Success message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+
+    <div class="cart-header" style="margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 2rem; font-weight: 800; color: var(--secondary); letter-spacing: -0.02em;">
+                My Wishlist ❤️
+            </h1>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                Saved items you love. Move them to your cart anytime!
+            </p>
+        </div>
+        <a th:href="@{/}" class="nav-link" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 600;">
+            <span>&larr;</span> Continue Shopping
+        </a>
+    </div>
+
+    <!-- Empty Wishlist State -->
+    <div th:if="${wishlistItems == null or wishlistItems.isEmpty()}" class="empty-cart-card">
+        <div class="empty-cart-icon">🤍</div>
+        <h2 class="empty-cart-title">Your Wishlist is Empty</h2>
+        <p class="empty-cart-desc">
+            Explore our collections and tap the heart icon on any product to save it here for later!
+        </p>
+        <a th:href="@{/}" class="btn-primary btn-large">
+            <span>Explore Catalog</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+        </a>
+    </div>
+
+    <!-- Active Wishlist Grid -->
+    <div th:if="${wishlistItems != null and !wishlistItems.isEmpty()}" class="products-grid">
+        <div th:each="item : ${wishlistItems}" class="product-card" th:data-category="${item.product.category}">
+            <div class="card-img-wrapper">
+                <span class="badge-discount" th:if="${item.product.discountPercent > 0}" th:text="${item.product.discountPercent + '% OFF'}">25% OFF</span>
+                
+                <!-- Remove Wishlist Button -->
+                <form th:action="@{/wishlist/remove/{id}(id=${item.product.id})}" method="post" style="position: absolute; top: 0.75rem; right: 0.75rem; z-index: 2;">
+                    <button type="submit" title="Remove from wishlist" 
+                            style="width: 32px; height: 32px; border-radius: 50%; background: #ffffff; border: 1px solid var(--border-color); color: #ef4444; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm);">
+                        &times;
+                    </button>
+                </form>
+
+                <a th:href="@{/products/{id}(id=${item.product.id})}">
+                    <img th:src="${item.product.imageUrl}" th:alt="${item.product.name}" class="product-img" loading="lazy">
+                </a>
+            </div>
+
+            <div class="card-body">
+                <div class="product-rating-badge">
+                    <span th:text="${item.product.rating}">4.5</span> ★
+                </div>
+
+                <h3 class="product-title">
+                    <a th:href="@{/products/{id}(id=${item.product.id})}" th:text="${item.product.name}">Product Title</a>
+                </h3>
+
+                <div class="pricing-row">
+                    <div class="product-price" th:text="${item.product.formattedPrice}">$29.99</div>
+                    <div class="product-original-price" th:if="${item.product.originalPrice > item.product.price}" th:text="${item.product.formattedOriginalPrice}">$49.99</div>
+                    <div class="product-discount-text" th:if="${item.product.discountPercent > 0}" th:text="${item.product.discountPercent + '% off'}">25% off</div>
+                </div>
+
+                <div class="free-delivery-tag" th:if="${item.product.freeDelivery}">
+                    <span>🚚 Free Delivery</span>
+                </div>
+
+                <!-- Move to Cart Form -->
+                <div class="card-footer">
+                    <form th:action="@{/wishlist/move-to-cart/{id}(id=${item.product.id})}" method="post" style="width: 100%;">
+                        <button type="submit" class="btn-primary" style="width: 100%; padding: 0.6rem; font-size: 0.85rem; justify-content: center;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M11 9h2V6h3V4h-3V1h-2v3H8v2h3v3zm-4 9c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zm-9.83-3.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.86-7.01L19.42 4h-.01l-1.1 2-2.76 5H8.53l-.13-.27L6.16 6l-.95-2-.94-2H1v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.13 0-.25-.11-.25-.25z"/>
+                            </svg>
+                            <span>Move to Cart</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+</body>
+</html>

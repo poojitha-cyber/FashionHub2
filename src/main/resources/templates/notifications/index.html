@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Notifications')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container" style="padding: 2.5rem 1rem;">
+    <!-- Flash Messages -->
+    <div th:if="${successMessage}" class="flash-alert flash-alert-success">
+        <span th:text="${successMessage}">Success message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+
+    <div class="account-grid" style="display: grid; grid-template-columns: 280px 1fr; gap: 2rem; align-items: start;">
+        <!-- Account Sidebar -->
+        <aside style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+            <div style="text-align: center; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 1.25rem;">
+                <div style="width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #ec4899); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; margin: 0 auto 0.75rem;">
+                    <span th:text="${currentUser != null and currentUser.fullName != null ? #strings.substring(currentUser.fullName, 0, 1) : 'U'}">U</span>
+                </div>
+                <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--secondary);" th:text="${currentUser.fullName}">User</h3>
+                <p style="font-size: 0.82rem; color: var(--text-secondary);" th:text="${currentUser.email}">user@fashionhub.com</p>
+            </div>
+
+            <nav style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <a th:href="@{/account}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; color: var(--text-secondary); text-decoration: none;">
+                    <span>🏠</span> Overview
+                </a>
+                <a th:href="@{/orders}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; color: var(--text-secondary); text-decoration: none;">
+                    <span>📦</span> My Orders
+                </a>
+                <a th:href="@{/wishlist}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; color: var(--text-secondary); text-decoration: none;">
+                    <span>❤️</span> My Wishlist
+                </a>
+                <a th:href="@{/account/addresses}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; color: var(--text-secondary); text-decoration: none;">
+                    <span>📍</span> Saved Addresses
+                </a>
+                <a th:href="@{/account/edit}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; color: var(--text-secondary); text-decoration: none;">
+                    <span>👤</span> Edit Profile
+                </a>
+                <a th:href="@{/account/change-password}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 600; color: var(--text-secondary); text-decoration: none;">
+                    <span>🔑</span> Change Password
+                </a>
+                <a th:href="@{/notifications}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-weight: 700; color: var(--primary); background: var(--primary-light); text-decoration: none;">
+                    <span>🔔</span> Notifications
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Notifications List -->
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; gap: 0.75rem;">
+                <div>
+                    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--secondary);">Notifications</h1>
+                    <p style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 0.25rem;">
+                        Stay updated on order status, shipments, and exclusive offers
+                    </p>
+                </div>
+
+                <form th:if="${unreadCount != null and unreadCount > 0}" th:action="@{/notifications/read-all}" method="post">
+                    <button type="submit" class="btn-secondary" style="padding: 0.45rem 1rem; font-size: 0.82rem; border-radius: var(--radius-full); color: var(--secondary);">
+                        ✓ Mark All as Read
+                    </button>
+                </form>
+            </div>
+
+            <!-- Empty Notifications -->
+            <div th:if="${notifications == null or notifications.isEmpty()}" style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">🔔</div>
+                <h3>No Notifications Yet</h3>
+                <p style="font-size: 0.88rem; margin-top: 0.25rem;">We'll alert you when your orders ship or deliver.</p>
+            </div>
+
+            <!-- Notifications Feed -->
+            <div th:if="${notifications != null and !notifications.isEmpty()}" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <div th:each="n : ${notifications}" 
+                     style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.15rem; display: flex; gap: 1rem; align-items: flex-start; transition: var(--transition);"
+                     th:styleappend="${!n.isRead()} ? 'background: #faf5ff; border-color: #d8b4fe;' : 'background: #ffffff;'">
+                    
+                    <div style="font-size: 1.5rem; margin-top: 0.15rem;">
+                        <span th:if="${n.type == 'ORDER'}">📦</span>
+                        <span th:if="${n.type == 'PAYMENT'}">💳</span>
+                        <span th:if="${n.type == 'PROMO'}">🏷️</span>
+                        <span th:if="${n.type != 'ORDER' and n.type != 'PAYMENT' and n.type != 'PROMO'}">🔔</span>
+                    </div>
+
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <strong style="font-size: 0.95rem; color: var(--secondary);" th:text="${n.title}">Notification Title</strong>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);" th:text="${#temporals.format(n.createdAt, 'dd MMM, hh:mm a')}">Today</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 0.5rem;" th:text="${n.message}">
+                            Notification content message goes here.
+                        </p>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <a th:if="${n.linkUrl != null}" th:href="${n.linkUrl}" style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-decoration: none;">
+                                View Details &rarr;
+                            </a>
+                            <form th:if="${!n.isRead()}" th:action="@{/notifications/read/{id}(id=${n.id})}" method="post" style="display: inline;">
+                                <button type="submit" style="background: none; border: none; font-size: 0.78rem; color: var(--text-muted); cursor: pointer; text-decoration: underline; padding: 0;">
+                                    Mark as read
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+</body>
+</html>

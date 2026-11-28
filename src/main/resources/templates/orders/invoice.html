@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Tax Invoice - #' + ${order.orderNumber}">Tax Invoice</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 2rem 1rem;
+        }
+        .invoice-card {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            padding: 2.5rem;
+        }
+        .invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            font-size: 0.9rem;
+        }
+        .invoice-table th, .invoice-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .invoice-table th {
+            background-color: #f1f5f9;
+            color: #475569;
+            font-weight: 700;
+        }
+        .text-right {
+            text-align: right;
+        }
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .invoice-card {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print" style="max-width: 800px; margin: 0 auto 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+    <a th:href="@{/orders/{id}(id=${order.orderNumber})}" style="text-decoration: none; color: var(--primary); font-weight: 600;">
+        &larr; Back to Order Details
+    </a>
+    <button type="button" onclick="window.print()" class="btn-primary" style="padding: 0.5rem 1.25rem; font-size: 0.9rem;">
+        🖨️ Print / Save as PDF
+    </button>
+</div>
+
+<div class="invoice-card">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 1.5rem; margin-bottom: 1.5rem;">
+        <div>
+            <h1 style="font-size: 1.75rem; font-weight: 800; color: #7c3aed; margin: 0;">Fashion<span style="color: #ec4899;">Hub</span></h1>
+            <p style="font-size: 0.85rem; color: #64748b; margin: 0.35rem 0 0;">Official Retail &amp; Supplier Network</p>
+            <p style="font-size: 0.8rem; color: #64748b; margin: 0.2rem 0 0;">GSTIN: 29AABCF1234F1Z5 &bull; support@fashionhub.com</p>
+        </div>
+        <div style="text-align: right;">
+            <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin: 0;">TAX INVOICE</h2>
+            <div style="font-size: 0.88rem; font-weight: 700; color: #475569; margin-top: 0.25rem;" th:text="'Invoice #' + ${order.orderNumber}">INV #FH-1001</div>
+            <div style="font-size: 0.82rem; color: #64748b; margin-top: 0.2rem;" th:text="'Date: ' + ${#temporals.format(order.createdAt, 'dd MMMM yyyy')}">Date: 28 Oct 2026</div>
+        </div>
+    </div>
+
+    <!-- Billed To / Shipping Address -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem;">
+        <div>
+            <h4 style="font-size: 0.8rem; text-transform: uppercase; color: #64748b; margin-bottom: 0.35rem;">Customer Details (Bill To)</h4>
+            <div style="font-weight: 700; font-size: 0.95rem; color: #0f172a;" th:text="${order.user.fullName}">Customer Name</div>
+            <div style="font-size: 0.85rem; color: #475569; margin-top: 0.2rem;" th:text="${order.user.email}">user@fashionhub.com</div>
+            <div style="font-size: 0.85rem; color: #475569;" th:text="${order.user.phone != null ? order.user.phone : ''}">+91 9876543210</div>
+        </div>
+
+        <div>
+            <h4 style="font-size: 0.8rem; text-transform: uppercase; color: #64748b; margin-bottom: 0.35rem;">Shipping Address</h4>
+            <div style="font-weight: 700; font-size: 0.95rem; color: #0f172a;" th:text="${order.shippingFullName}">Pooja Sharma</div>
+            <div style="font-size: 0.85rem; color: #475569; line-height: 1.4; margin-top: 0.2rem;" th:text="${order.shippingAddress + ', ' + order.shippingCity + ', ' + order.shippingState + ' - ' + order.shippingPinCode}">
+                Flat 402, Sunshine Heights, Outer Ring Road, Bangalore - 560103
+            </div>
+            <div style="font-size: 0.85rem; color: #475569; margin-top: 0.2rem;" th:text="'Mobile: ' + ${order.shippingMobile}">Mobile: 9876543210</div>
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <table class="invoice-table">
+        <thead>
+            <tr>
+                <th style="width: 40px;">#</th>
+                <th>Item Description</th>
+                <th>Category</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-right">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="item, stat : ${order.items}">
+                <td th:text="${stat.count}">1</td>
+                <td>
+                    <strong th:text="${item.productName}">Product Name</strong>
+                </td>
+                <td th:text="${item.productCategory}">Fashion</td>
+                <td class="text-right" th:text="${item.quantity}">1</td>
+                <td class="text-right" th:text="${item.formattedUnitPrice}">$29.99</td>
+                <td class="text-right" th:text="${item.formattedSubtotal}">$29.99</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Totals Table -->
+    <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+        <div style="width: 280px; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.88rem;">
+            <div style="display: flex; justify-content: space-between; color: #475569;">
+                <span>Subtotal:</span>
+                <span th:text="${'$' + #numbers.formatDecimal(order.subtotal, 1, 2)}">$0.00</span>
+            </div>
+
+            <div th:if="${order.discount > 0}" style="display: flex; justify-content: space-between; color: #16a34a;">
+                <span th:text="'Discount (' + ${order.couponCode} + '):'">Discount:</span>
+                <span th:text="${'-$' + #numbers.formatDecimal(order.discount, 1, 2)}">-$0.00</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; color: #475569;">
+                <span>Delivery Charge:</span>
+                <span th:text="${order.shippingFee == 0 ? 'FREE' : ('$' + #numbers.formatDecimal(order.shippingFee, 1, 2))}">FREE</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; color: #475569;">
+                <span>Applicable Tax (8%):</span>
+                <span th:text="${'$' + #numbers.formatDecimal(order.tax, 1, 2)}">$0.00</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 800; color: #0f172a; border-top: 2px solid #e2e8f0; padding-top: 0.5rem; margin-top: 0.25rem;">
+                <span>Total Amount:</span>
+                <span style="color: #7c3aed;" th:text="${order.formattedTotal}">$0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Notes -->
+    <div style="border-top: 1px solid #e2e8f0; margin-top: 2.5rem; padding-top: 1rem; font-size: 0.8rem; color: #64748b; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            Payment Mode: <strong th:text="${order.paymentMethod}">COD</strong> &bull; Status: <strong th:text="${order.paymentStatus}">PAID</strong>
+        </div>
+        <div>
+            This is a computer-generated tax invoice.
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

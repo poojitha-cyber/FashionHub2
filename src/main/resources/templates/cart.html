@@ -13,7 +13,7 @@
                 Your Shopping Cart
             </h1>
             <p style="color: var(--text-secondary); font-size: 0.95rem;">
-                Review items, adjust quantities, and proceed to checkout.
+                Review items, apply discount coupons, and proceed to checkout.
             </p>
         </div>
         <a th:href="@{/}" class="nav-link" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 600;">
@@ -26,13 +26,17 @@
         <span th:text="${successMessage}">Success message</span>
         <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
     </div>
+    <div th:if="${errorMessage}" class="flash-alert flash-alert-error" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171; padding: 0.75rem 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <span th:text="${errorMessage}">Error message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
 
     <!-- Empty Cart State -->
     <div th:if="${cart.empty}" class="empty-cart-card">
         <div class="empty-cart-icon">🛒</div>
         <h2 class="empty-cart-title">Your Cart is Currently Empty</h2>
         <p class="empty-cart-desc">
-            Looks like you haven't added anything to your cart yet. Explore our featured products and discover quality essentials!
+            Looks like you haven't added anything to your cart yet. Explore our featured products and discover quality fashion essentials!
         </p>
         <a th:href="@{/}" class="btn-primary btn-large">
             <span>Explore Catalog</span>
@@ -50,14 +54,14 @@
             <!-- Free Shipping Progress Banner -->
             <div class="shipping-progress-box">
                 <div class="shipping-progress-text" th:if="${cart.freeShippingEligible}">
-                    🎉 You have qualified for <strong>FREE Standard Shipping</strong>!
+                    🎉 You have qualified for <strong>FREE Standard Delivery</strong>!
                 </div>
                 <div class="shipping-progress-text" th:unless="${cart.freeShippingEligible}">
-                    🚚 Add <strong><span th:text="${'$' + #numbers.formatDecimal(cart.amountForFreeShipping, 1, 2)}">$15.00</span></strong> more to unlock <strong>FREE Shipping</strong>!
+                    🚚 Add <strong><span th:text="${'$' + #numbers.formatDecimal(cart.amountForFreeShipping, 1, 2)}">$15.00</span></strong> more to unlock <strong>FREE Delivery</strong>!
                 </div>
                 <div class="shipping-progress-bar-bg">
                     <div class="shipping-progress-fill" 
-                         th:style="'width: ' + (${cart.subtotal} >= 50.0 ? 100 : (${cart.subtotal} / 50.0 * 100)) + '%;'">
+                         th:style="'width: ' + (${cart.taxableAmount} >= 50.0 ? 100 : (${cart.taxableAmount} / 50.0 * 100)) + '%;'">
                     </div>
                 </div>
             </div>
@@ -93,7 +97,7 @@
 
                             <!-- Unit Price -->
                             <td>
-                                <span class="cart-unit-price" th:text="${item.product.formattedPrice}">$49.99</span>
+                                <span class="cart-unit-price" th:text="${item.product.formattedPrice}">$29.99</span>
                             </td>
 
                             <!-- Quantity Controls -->
@@ -111,7 +115,7 @@
 
                             <!-- Item Subtotal -->
                             <td>
-                                <span class="cart-subtotal item-subtotal-display" th:text="${item.formattedSubtotal}">$99.98</span>
+                                <span class="cart-subtotal item-subtotal-display" th:text="${item.formattedSubtotal}">$59.98</span>
                             </td>
 
                             <!-- Remove Action -->
@@ -147,6 +151,41 @@
                     </form>
                 </div>
             </div>
+
+            <!-- Coupons Section -->
+            <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; margin-top: 1.5rem; box-shadow: var(--shadow-sm);">
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span>🏷️</span> Apply Discount Coupon
+                </h3>
+
+                <!-- Active Coupon State -->
+                <div th:if="${cart.couponApplied}" style="display: flex; align-items: center; justify-content: space-between; background: #ecfdf5; border: 1px dashed #10b981; padding: 0.75rem 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
+                    <div>
+                        <strong style="color: #065f46; font-size: 0.95rem;" th:text="'Coupon Applied: ' + ${cart.couponCode}">Coupon Applied: WELCOME50</strong>
+                        <div style="font-size: 0.8rem; color: #047857;" th:text="'You saved ' + ${cart.formattedDiscount} + ' on this order!'">You saved $50.00</div>
+                    </div>
+                    <form th:action="@{/cart/coupon/remove}" method="post">
+                        <button type="submit" style="background: none; border: 1px solid #ef4444; color: #ef4444; padding: 0.35rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.8rem; font-weight: 600; cursor: pointer;">Remove</button>
+                    </form>
+                </div>
+
+                <!-- Coupon Input Form -->
+                <form th:if="${!cart.couponApplied}" th:action="@{/cart/coupon/apply}" method="post" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+                    <input type="text" name="couponCode" placeholder="Enter coupon code (e.g. WELCOME50)" required style="flex: 1; padding: 0.65rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.9rem; text-transform: uppercase;">
+                    <button type="submit" class="btn-primary" style="padding: 0.65rem 1.25rem;">Apply</button>
+                </form>
+
+                <!-- Suggested Coupon Pills -->
+                <div th:if="${activeCoupons != null and !activeCoupons.isEmpty()}">
+                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Available Coupons:</span>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+                        <span th:each="c : ${activeCoupons}" style="background: #f8fafc; border: 1px dashed var(--primary); padding: 0.35rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; display: flex; align-items: center; gap: 0.35rem;">
+                            <strong style="color: var(--primary);" th:text="${c.code}">WELCOME50</strong>
+                            <span style="color: var(--text-secondary);" th:text="'(' + ${c.description} + ')'">Min $50</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Order Summary Card -->
@@ -158,8 +197,13 @@
                 <span id="summarySubtotal" style="font-weight: 600;" th:text="${cart.formattedSubtotal}">$0.00</span>
             </div>
 
+            <div class="summary-row" th:if="${cart.couponApplied}">
+                <span style="color: #16a34a; font-weight: 600;">Coupon Discount:</span>
+                <span id="summaryDiscount" style="color: #16a34a; font-weight: 700;" th:text="${cart.formattedDiscount}">-$0.00</span>
+            </div>
+
             <div class="summary-row">
-                <span>Shipping:</span>
+                <span>Estimated Shipping:</span>
                 <span id="summaryShipping" style="font-weight: 600;" th:text="${cart.formattedShipping}">FREE</span>
             </div>
 
@@ -169,7 +213,7 @@
             </div>
 
             <div class="summary-row total-row">
-                <span>Order Total:</span>
+                <span>Final Order Total:</span>
                 <span id="summaryTotal" class="summary-total-price" th:text="${cart.formattedTotal}">$0.00</span>
             </div>
 
@@ -183,8 +227,8 @@
                 </button>
             </form>
 
-            <div style="margin-top: 1.5rem; text-align: center; font-size: 0.78rem; color: var(--text-muted);">
-                🔒 256-bit SSL encrypted checkout. Safe, private, and secure shopping guarantee.
+            <div style="margin-top: 1.5rem; text-align: center; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4;">
+                🔒 256-bit SSL encrypted checkout.<br>Cash on Delivery &amp; UPI supported.
             </div>
         </aside>
     </div>

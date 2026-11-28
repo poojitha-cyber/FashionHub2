@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: html_head('Manage Coupons - Admin')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<!-- Admin Nav Sub-bar -->
+<nav style="background: #1e1b4b; color: #fff; padding: 0.75rem 0; box-shadow: var(--shadow-sm);">
+    <div class="container" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span style="background: #7c3aed; color: #fff; padding: 0.2rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 800;">ADMIN</span>
+            <strong style="font-size: 1rem;">Promotional Discounts &amp; Coupons</strong>
+        </div>
+        <div style="display: flex; gap: 1.25rem; font-size: 0.88rem; font-weight: 600;">
+            <a th:href="@{/admin}" style="color: #cbd5e1; text-decoration: none;">Dashboard</a>
+            <a th:href="@{/admin/orders}" style="color: #cbd5e1; text-decoration: none;">Orders</a>
+            <a th:href="@{/admin/products}" style="color: #cbd5e1; text-decoration: none;">Products</a>
+            <a th:href="@{/admin/categories}" style="color: #cbd5e1; text-decoration: none;">Categories</a>
+            <a th:href="@{/admin/coupons}" style="color: #c084fc; text-decoration: none;">Coupons</a>
+            <a th:href="@{/admin/users}" style="color: #cbd5e1; text-decoration: none;">Customers</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container" style="padding: 2.5rem 1rem;">
+    <!-- Flash Messages -->
+    <div th:if="${successMessage}" class="flash-alert flash-alert-success">
+        <span th:text="${successMessage}">Success message</span>
+        <button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:bold;">&times;</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 380px; gap: 2rem; align-items: start;">
+        <!-- Left: Coupons Table -->
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
+            <div style="padding: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                <h1 style="font-size: 1.4rem; font-weight: 800; color: var(--secondary); margin-bottom: 0.25rem;">Discount Coupons</h1>
+                <p style="color: var(--text-secondary); font-size: 0.85rem;">Active promo codes available for shoppers at cart and checkout</p>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+                    <thead>
+                        <tr style="background: #f8fafc; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); text-align: left;">
+                            <th style="padding: 0.85rem 1rem;">Code</th>
+                            <th style="padding: 0.85rem 1rem;">Discount Value</th>
+                            <th style="padding: 0.85rem 1rem;">Min Order</th>
+                            <th style="padding: 0.85rem 1rem;">Status</th>
+                            <th style="padding: 0.85rem 1rem; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="c : ${coupons}" style="border-bottom: 1px solid var(--border-subtle);">
+                            <td style="padding: 0.85rem 1rem;">
+                                <strong style="color: var(--primary); font-size: 0.95rem;" th:text="${c.code}">WELCOME50</strong>
+                            </td>
+                            <td style="padding: 0.85rem 1rem;">
+                                <span th:if="${c.discountPercent > 0}" style="font-weight: 700; color: #16a34a;" th:text="${c.discountPercent + '% OFF'}">20% OFF</span>
+                                <span th:if="${c.discountAmount > 0 and c.discountPercent == 0}" style="font-weight: 700; color: #16a34a;" th:text="${'$' + c.discountAmount + ' OFF'}">$50 OFF</span>
+                            </td>
+                            <td style="padding: 0.85rem 1rem;" th:text="${c.minOrderAmount > 0 ? ('$' + c.minOrderAmount) : 'No min'}">$50</td>
+                            <td style="padding: 0.85rem 1rem;">
+                                <span th:if="${c.active}" style="background: #dcfce7; color: #15803d; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: var(--radius-full);">ACTIVE</span>
+                                <span th:unless="${c.active}" style="background: #fee2e2; color: #991b1b; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: var(--radius-full);">DISABLED</span>
+                            </td>
+                            <td style="padding: 0.85rem 1rem; text-align: right;">
+                                <div style="display: flex; gap: 0.4rem; justify-content: flex-end;">
+                                    <form th:action="@{/admin/coupons/toggle/{id}(id=${c.id})}" method="post" style="display: inline;">
+                                        <button type="submit" style="background: none; border: 1px solid var(--border-color); padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.75rem; cursor: pointer;">
+                                            <span th:text="${c.active ? 'Disable' : 'Enable'}">Toggle</span>
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/coupons/delete/{id}(id=${c.id})}" method="post" style="display: inline;">
+                                        <button type="submit" onclick="return confirm('Delete coupon?');" style="background: none; border: none; color: #ef4444; font-size: 0.75rem; font-weight: 600; cursor: pointer; padding: 0.25rem 0.5rem;">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Right: Create Coupon Form -->
+        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm);">
+            <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--secondary); margin-bottom: 1.25rem;">+ Create New Coupon</h2>
+
+            <form th:action="@{/admin/coupons/save}" th:object="${newCoupon}" method="post">
+                <div style="margin-bottom: 1.15rem;">
+                    <label for="code" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--secondary); margin-bottom: 0.4rem;">Coupon Code *</label>
+                    <input type="text" id="code" th:field="*{code}" required placeholder="FESTIVAL25" 
+                           style="width: 100%; padding: 0.7rem 0.9rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.9rem; text-transform: uppercase; outline: none;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.15rem;">
+                    <div>
+                        <label for="discountPercent" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--secondary); margin-bottom: 0.4rem;">Discount %</label>
+                        <input type="number" step="0.5" id="discountPercent" th:field="*{discountPercent}" placeholder="15" 
+                               style="width: 100%; padding: 0.7rem 0.9rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.9rem; outline: none;">
+                    </div>
+                    <div>
+                        <label for="discountAmount" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--secondary); margin-bottom: 0.4rem;">Fixed Flat ($)</label>
+                        <input type="number" step="0.01" id="discountAmount" th:field="*{discountAmount}" placeholder="0.00" 
+                               style="width: 100%; padding: 0.7rem 0.9rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.9rem; outline: none;">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.15rem;">
+                    <div>
+                        <label for="minOrderAmount" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--secondary); margin-bottom: 0.4rem;">Min Order ($)</label>
+                        <input type="number" step="0.01" id="minOrderAmount" th:field="*{minOrderAmount}" placeholder="50.00" 
+                               style="width: 100%; padding: 0.7rem 0.9rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.9rem; outline: none;">
+                    </div>
+                    <div>
+                        <label for="maxDiscountAmount" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--secondary); margin-bottom: 0.4rem;">Max Cap ($)</label>
+                        <input type="number" step="0.01" id="maxDiscountAmount" th:field="*{maxDiscountAmount}" placeholder="100.00" 
+                               style="width: 100%; padding: 0.7rem 0.9rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.9rem; outline: none;">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.88rem; color: var(--secondary);">
+                        <input type="checkbox" th:field="*{active}" style="accent-color: var(--primary); width: 16px; height: 16px;">
+                        <span>Activate this coupon immediately</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 0.75rem; font-size: 0.95rem;">Save Coupon</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+</body>
+</html>
